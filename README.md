@@ -1,59 +1,30 @@
 # 🌐 3D Point Cloud Change Detection — Edge–Cloud Pipeline
 
-> **B.Tech Project (BTP) | ABV-IIITM Gwalior | Department of Information Technology**  
+> **B.Tech Project (BTP) | ABV-IIITM Gwalior | Department of Information Technology**
 > Supervised by **Prof. Kiran Kumar Pattanaik**
 
 [![Python](https://img.shields.io/badge/Python-3.10+-blue?logo=python)](https://www.python.org/)
 [![Open3D](https://img.shields.io/badge/Open3D-0.17+-green)](http://www.open3d.org/)
-[![XGBoost](https://img.shields.io/badge/XGBoost-2.0+-orange?logo=xgboost)](https://xgboost.ai/)
+[![XGBoost](https://img.shields.io/badge/XGBoost-2.0+-orange)](https://xgboost.ai/)
 [![License](https://img.shields.io/badge/License-MIT-lightgrey)](LICENSE)
 
 ---
 
 ## 📌 Overview
 
-This project presents an **end-to-end Edge–Cloud integrated pipeline** for **bitemporal 3D point cloud change detection** — automatically identifying what changed between two 3D scans of the same urban scene (new buildings, demolitions, vegetation changes, etc.).
+This project presents an **end-to-end Edge–Cloud integrated pipeline** for **bitemporal 3D point cloud change detection** — automatically identifying what changed between two 3D LiDAR scans of the same urban scene (new buildings, demolitions, vegetation changes, etc.).
 
 Training runs on cloud (Kaggle), while the lightweight inference model is deployed directly on a **Raspberry Pi 4B** — enabling low-cost, on-site field analysis without cloud dependency.
+
+> 📄 **Research paper accepted at ANTIC International Conference** — proceedings to be published by **Springer**.
 
 ---
 
 ## 🏗️ Pipeline Architecture
 
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                        CLOUD (Kaggle)                           │
-│                                                                 │
-│  Raw .ply Files (Urb3DCD)                                       │
-│        │                                                        │
-│        ▼                                                        │
-│  ┌─────────────┐   ┌──────────────────┐   ┌─────────────────┐  │
-│  │ Custom PLY  │──▶│  Preprocessing   │──▶│Feature Engineer-│  │
-│  │  Parser     │   │  • SOR           │   │ing              │  │
-│  │ (plyfile)   │   │  • Voxel Down-   │   │• C2C Distance   │  │
-│  └─────────────┘   │    sampling      │   │• NN Distance    │  │
-│                    │  • ICP Align.    │   │• Color Diff     │  │
-│                    └──────────────────┘   └────────┬────────┘  │
-│                                                    │           │
-│                    ┌──────────────────────┐        │           │
-│                    │  Train 4 ML Models   │◀───────┘           │
-│                    │  • Random Forest     │                     │
-│                    │  • Logistic Regr.    │                     │
-│                    │  • KNN               │                     │
-│                    │  • XGBoost ✓ (best)  │                     │
-│                    └──────────┬───────────┘                     │
-└───────────────────────────────┼─────────────────────────────────┘
-                                │ Export .pkl model
-                                ▼
-┌─────────────────────────────────────────────────────────────────┐
-│                     EDGE (Raspberry Pi 4B)                      │
-│                                                                 │
-│  Load model.pkl + 3 feature values per point                    │
-│        │                                                        │
-│        ▼                                                        │
-│  Inference → inferred_labels.txt + output_colored.ply           │
-└─────────────────────────────────────────────────────────────────┘
-```
+![Full pipeline: from LiDAR device to Raspberry Pi inference output](assets/pipeline/BTP.png)
+
+The complete end-to-end flow — from a handheld LiDAR device capturing `.ply` files, through cloud-based preprocessing and model training, to on-device inference on a Raspberry Pi 4B producing a color-coded output point cloud.
 
 ---
 
@@ -62,24 +33,72 @@ Training runs on cloud (Kaggle), while the lightweight inference model is deploy
 ```
 3D-Point-Cloud/
 │
-├── 📓 beetp.ipynb              # Main pipeline notebook (preprocessing → training)
-├── 📓 point-cloud-2.ipynb      # Extended experiments and model comparison
+├── 📓 beetp.ipynb                  # Main pipeline notebook (preprocessing → training)
+├── 📓 point-cloud-2.ipynb          # Extended experiments and model comparison
+│
+├── 📁 assets/
+│   ├── 📁 pipeline/
+│   │   ├── BTP.png                 # Full system architecture diagram
+│   │   ├── flowchart.png           # Detailed step-by-step flowchart
+│   │   └── architecture.png        # Edge hardware resource comparison chart
+│   └── 📁 results/
+│       ├── metrics.jpg             # Model accuracy/F1/precision/recall table
+│       ├── random_forest.jpg       # Random Forest confusion matrix
+│       ├── knn.jpg                 # KNN confusion matrix
+│       ├── logistic_regression.jpg # Logistic Regression confusion matrix
+│       └── xgboost.jpg             # XGBoost confusion matrix
 │
 ├── 📁 docs/
-│   ├── protocol.py             # TCP/UDP sync protocol (compression, checksums, diffs)
-│   ├── receiver.py             # GUI receiver with real-time notepad sync
-│   └── deep_learning_models_explored.txt  # Notes on DL alternatives (PointNet++, GCN, KPConv, F2S3)
+│   ├── protocol.py                 # TCP/UDP sync protocol (compression, checksums, diffs)
+│   ├── receiver.py                 # GUI receiver with real-time notepad sync
+│   └── deep_learning_models_explored.txt  # Notes on DL alternatives
 │
 ├── 📁 outputs/
-│   ├── inferred_labels.txt     # Per-point binary predictions (0 = unchanged, 1 = changed)
-│   └── sample_output.ply       # Color-coded point cloud visualizing detected changes
+│   ├── inferred_labels.txt         # Per-point binary predictions (0=unchanged, 1=changed)
+│   └── sample_output.ply           # Color-coded point cloud visualizing detected changes
 │
 ├── requirements.txt
 ├── .gitignore
 └── README.md
 ```
 
-> **Note:** Trained model `.pkl` files are excluded from this repo due to size constraints (Random Forest = 1.72 GB, XGBoost = 2.3 MB). Retrain using `beetp.ipynb` on Kaggle with the Urb3DCD dataset.
+---
+
+## 📊 Results
+
+### Model Performance Metrics
+
+![Model comparison: Accuracy, Precision, Recall, F1-Score across all 4 models](assets/results/metrics.jpg)
+
+| Model | Accuracy | Precision | Recall | F1-Score |
+|-------|----------|-----------|--------|----------|
+| Random Forest | 0.75 | 0.85 | 0.75 | 0.79 |
+| Logistic Regression | 0.40 | 0.42 | 0.40 | 0.40 |
+| K-Nearest Neighbors | **0.90** | **0.86** | **0.90** | **0.87** |
+| **XGBoost** ✅ | **0.90** | **0.86** | **0.90** | **0.88** |
+
+### Edge Hardware Resource Usage (Raspberry Pi 4B)
+
+![RAM, CPU, and Inference Time comparison across models on Raspberry Pi 4B](assets/pipeline/architecture.png)
+
+| Model | Model Size | RAM Usage | Edge Deployable |
+|-------|-----------|-----------|----------------|
+| Random Forest | **1.72 GB** | ~140 MB | ❌ Too large |
+| K-Nearest Neighbors | 46 MB | ~115 MB | ⚠️ Borderline |
+| **XGBoost** | **2.3 MB** | ~34 MB | ✅ **Selected** |
+| Logistic Regression | 1.3 KB | ~76 MB | ✅ Fastest |
+
+> **Key insight:** XGBoost and KNN both achieve 90% accuracy / 0.88 F1. XGBoost was selected for edge deployment because its **2.3 MB model size** (~750x smaller than Random Forest) fits comfortably within Raspberry Pi constraints.
+
+### Per-Model Confusion Matrices
+
+| KNN | Logistic Regression |
+|-----|-------------------|
+| ![KNN confusion matrix](assets/results/knn.jpg) | ![Logistic Regression confusion matrix](assets/results/logistic_regression.jpg) |
+
+| Random Forest | XGBoost |
+|--------------|---------|
+| ![Random Forest confusion matrix](assets/results/random_forest.jpg) | ![XGBoost confusion matrix](assets/results/xgboost.jpg) |
 
 ---
 
@@ -105,22 +124,15 @@ Training runs on cloud (Kaggle), while the lightweight inference model is deploy
 
 Three hand-crafted features per point:
 
-| Feature | Formula | Detects |
-|---------|---------|---------|
-| **C2C Distance** | $d = \min_{p_1} \|p_0 - p_1\|_2$ | Geometric displacement (new structures) |
-| **Nearest Neighbor Distance** | $d_{NN} = \min_{p \neq p_i} \|p_i - p\|_2$ | Local density changes |
-| **Color Difference** | $\sqrt{(ΔR)^2 + (ΔG)^2 + (ΔB)^2}$ | Appearance changes (paint, vegetation) |
+| Feature | What It Detects |
+|---------|----------------|
+| **C2C Distance** — min Euclidean dist to nearest point in epoch1 | Geometric displacement (new structures) |
+| **Nearest Neighbor Distance** — min dist to nearest point in same cloud | Local density changes |
+| **Color Difference** — RGB Euclidean distance between epochs | Appearance changes (paint, vegetation) |
 
-### Model Comparison
+### Pipeline Flowchart
 
-| Model | Model Size | Edge Deployable | Notes |
-|-------|-----------|----------------|-------|
-| Random Forest | **1.72 GB** | ❌ | Best accuracy, impractical for Pi |
-| K-Nearest Neighbors | 46 MB | ⚠️ | Borderline |
-| **XGBoost** | **2.3 MB** | ✅ | **Selected for deployment** |
-| Logistic Regression | 1.3 KB | ✅ | Fastest, lowest accuracy |
-
-Evaluation metrics: **Accuracy, F1-Score, Precision, Recall + RAM/CPU/Inference time on Pi**
+![Step-by-step pipeline flowchart](assets/pipeline/flowchart.png)
 
 ---
 
@@ -150,27 +162,18 @@ jupyter notebook beetp.ipynb
 
 ### 4. Raspberry Pi Inference
 
-Copy the exported model and `beetp.ipynb`'s inference cell to your Pi:
 ```python
 import joblib
 model = joblib.load('xgboost_model.pkl')
 predictions = model.predict(features)  # features: [c2c_dist, nn_dist, color_diff]
+# Output: inferred_labels.txt + color-coded output.ply
 ```
-
----
-
-## 📊 Results
-
-- Processed **150,000–170,000 points** per urban scene
-- XGBoost achieved high F1-score at only **2.3 MB** model size
-- Successfully ran inference on **Raspberry Pi 4B** with minimal RAM and CPU usage
-- Output: `inferred_labels.txt` (binary per-point labels) + color-coded `.ply` visualization
 
 ---
 
 ## 🧠 Deep Learning Alternatives Explored
 
-Four Siamese-architecture deep learning models were studied (see `docs/deep_learning_models_explored.txt`):
+Four Siamese-architecture deep learning models were studied (see `docs/deep_learning_models_explored.txt`) but not deployed — computationally prohibitive for edge devices:
 
 | Model | Architecture |
 |-------|-------------|
@@ -178,18 +181,6 @@ Four Siamese-architecture deep learning models were studied (see `docs/deep_lear
 | **SiamGCN** | Siamese Graph Convolutional Network |
 | **SiameseKPConv** | Siamese Kernel Point Convolution |
 | **F2S3** | Feature-to-Segment Siamese Network |
-
-These were not deployed as they are computationally prohibitive for edge devices.
-
----
-
-## 📁 Bonus: Real-Time Sync Protocol (`docs/`)
-
-`protocol.py` and `receiver.py` implement a **real-time TCP notepad syncing tool** (side project):
-- `zlib` compression + Base64 transport
-- SHA-256 checksums for integrity verification  
-- Line-level differential patch updates
-- `PySimpleGUI` receiver GUI with UDP broadcast discovery
 
 ---
 
