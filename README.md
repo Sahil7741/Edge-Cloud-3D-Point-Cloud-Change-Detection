@@ -36,6 +36,9 @@ The complete end-to-end flow — from a handheld LiDAR device capturing `.ply` f
 ├── 📓 beetp.ipynb                  # Main pipeline notebook (preprocessing → training)
 ├── 📓 point-cloud-2.ipynb          # Extended experiments and model comparison
 │
+├── 📁 edge_inference/
+│   └── infer_xgboost.py            # Raspberry Pi 4B edge inference & resource profiler
+│
 ├── 📁 assets/
 │   ├── 📁 pipeline/
 │   │   ├── BTP.png                 # Full system architecture diagram
@@ -81,14 +84,16 @@ The complete end-to-end flow — from a handheld LiDAR device capturing `.ply` f
 
 ![RAM, CPU, and Inference Time comparison across models on Raspberry Pi 4B](assets/pipeline/architecture.png)
 
-| Model | Model Size | RAM Usage | Edge Deployable |
-|-------|-----------|-----------|----------------|
-| Random Forest | **1.72 GB** | ~140 MB | ❌ Too large |
-| K-Nearest Neighbors | 46 MB | ~115 MB | ⚠️ Borderline |
-| **XGBoost** | **2.3 MB** | ~34 MB | ✅ **Selected** |
-| Logistic Regression | 1.3 KB | ~76 MB | ✅ Fastest |
+| Model | Model Size | RAM Usage | Inference Time (Pi 4B) | Edge Deployable |
+|-------|-----------|-----------|------------------------|----------------|
+| Random Forest | **1642.27 MB** | 139.66 MB | 183.6 s | ❌ Too large |
+| K-Nearest Neighbors | 46.36 MB | 113.30 MB | 127.5 s | ⚠️ Borderline |
+| **XGBoost** | **2.24 MB** | **33.42 MB** | **121.3 s** | ✅ **Selected** |
+| Logistic Regression | 0.01 MB | 74.88 MB | 122.5 s | ✅ Fast, low accuracy |
 
-> **Key insight:** XGBoost and KNN both achieve 90% accuracy / 0.88 F1. XGBoost was selected for edge deployment because its **2.3 MB model size** (~750x smaller than Random Forest) fits comfortably within Raspberry Pi constraints.
+> **Key insight:** XGBoost and KNN both achieve 90% accuracy / 0.88 F1. XGBoost was selected for Raspberry Pi 4B deployment because its **2.24 MB model size** (~733x smaller than Random Forest) and **33.42 MB RAM footprint** fit comfortably within edge constraints while achieving the fastest inference (121.3 s).
+
+> 🎥 **Live Edge Demo Video:** [Watch on YouTube](https://youtu.be/FS80BiFMFN8)
 
 ### Per-Model Confusion Matrices
 
@@ -141,8 +146,8 @@ Three hand-crafted features per point:
 ### 1. Clone & Install
 
 ```bash
-git clone https://github.com/v1572a/3D-Point-Cloud.git
-cd 3D-Point-Cloud
+git clone https://github.com/Sahil7741/Edge-Cloud-3D-Point-Cloud-Change-Detection.git
+cd Edge-Cloud-3D-Point-Cloud-Change-Detection
 pip install -r requirements.txt
 ```
 
@@ -160,13 +165,11 @@ Open and run `beetp.ipynb` on Kaggle (recommended for GPU/RAM) or locally:
 jupyter notebook beetp.ipynb
 ```
 
-### 4. Raspberry Pi Inference
+### 4. Raspberry Pi Edge Inference & Profiling
 
-```python
-import joblib
-model = joblib.load('xgboost_model.pkl')
-predictions = model.predict(features)  # features: [c2c_dist, nn_dist, color_diff]
-# Output: inferred_labels.txt + color-coded output.ply
+Run the standalone edge inference script (which profiles RAM, CPU, and stage-by-stage latency via `psutil` and exports `inferred_labels.txt` + color-coded `output_colored.ply`):
+```bash
+python edge_inference/infer_xgboost.py
 ```
 
 ---
@@ -189,7 +192,7 @@ Four Siamese-architecture deep learning models were studied (see `docs/deep_lear
 | Name | Roll No. |
 |------|----------|
 | Kusuma Rushikesh | 2022IMT-065 |
-| **Narsingoji Vamshidhar** | **2022IMT-077** |
+| Narsingoji Vamshidhar | 2022IMT-077 |
 | Sahil Jaiswal | 2022IMT-099 |
 
 **Supervisor:** Prof. Kiran Kumar Pattanaik, Dept. of Information Technology, ABV-IIITM Gwalior
