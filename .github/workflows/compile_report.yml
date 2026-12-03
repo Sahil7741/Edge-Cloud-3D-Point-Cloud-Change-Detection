@@ -1,0 +1,52 @@
+name: Compile BTP Report PDF
+
+on:
+  push:
+    paths:
+      - 'BTP_Report_Official1.zip'
+      - '.github/workflows/compile_report.yml'
+  workflow_dispatch:   # allows manual trigger from GitHub UI
+
+jobs:
+  compile-latex:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract LaTeX project
+        run: |
+          mkdir -p report_src
+          unzip BTP_Report_Official1.zip -d report_src
+          echo "Files extracted:"
+          ls report_src/
+
+      - name: Find main .tex file
+        id: find_main
+        run: |
+          MAIN=$(ls report_src/*.tex | head -1)
+          echo "main_tex=$MAIN" >> $GITHUB_OUTPUT
+          echo "Main file: $MAIN"
+
+      - name: Compile LaTeX to PDF
+        uses: xu-cheng/latex-action@v3
+        with:
+          working_directory: report_src
+          root_file: MTP_Report_Template_2022.tex
+          latexmk_use_xelatex: false
+          latexmk_shell_escape: true
+          extra_system_packages: "py-pygments"
+          args: -pdf -interaction=nonstopmode -file-line-error
+
+      - name: Upload PDF as artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BTP_Report_PDF
+          path: report_src/MTP_Report_Template_2022.pdf
+          if-no-files-found: warn
+
+      - name: List output files
+        run: |
+          echo "=== Generated files ==="
+          ls -lh report_src/*.pdf 2>/dev/null || echo "No PDF found"
