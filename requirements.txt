@@ -1,0 +1,15 @@
+open3d>=0.17.0
+numpy>=1.24.0
+plyfile>=0.9.0
+scikit-learn>=1.3.0
+xgboost>=2.0.0
+pandas>=2.0.0
+matplotlib>=3.7.0
+joblib>=1.3.0
+
+# Deep Learning (optional - for deepl notebooks)
+torch>=2.0.0
+torch-geometric>=2.3.0
+
+# GUI / Networking (for docs/receiver.py)
+PySimpleGUI>=4.60.0

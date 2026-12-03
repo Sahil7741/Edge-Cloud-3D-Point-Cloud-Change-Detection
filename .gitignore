@@ -1,0 +1,50 @@
+# ─── Python ───────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+*.egg
+
+# ─── Jupyter ──────────────────────────────────────────────────────────────────
+.ipynb_checkpoints/
+*.ipynb_checkpoints
+
+# ─── Large ML Models ─────────────────────────────────────────────────────────
+# Models are too large for git; download from Kaggle or retrain
+*.pkl
+*.joblib
+*.h5
+*.pt
+*.pth
+*.onnx
+Random_Forest_model.zip
+
+# ─── Large Point Cloud Files ─────────────────────────────────────────────────
+# Keep only sample outputs in /outputs
+output_colored*.ply
+pointCloud*.ply
+*_preprocessed.ply
+
+# ─── Chat Logs / Dev Logs ────────────────────────────────────────────────────
+btp.txt
+inferred_labels_backup.txt
+
+# ─── Environments ────────────────────────────────────────────────────────────
+.env
+venv/
+env/
+.venv/
+
+# ─── OS ───────────────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ─── IDE ──────────────────────────────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
